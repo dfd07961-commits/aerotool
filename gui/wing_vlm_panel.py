@@ -136,7 +136,13 @@ class WingVLMPanel(QWidget):
         self.e_label.setStyleSheet("font-weight:bold; font-size:13pt;")
         res_form.addRow(tr("oswald_efficiency"), self.e_label)
 
+        # 3D 查看按钮（结果区底部）
+        self.view3d_btn = QPushButton(tr("btn_view_3d"))
+        self.view3d_btn.setEnabled(False)
+        self.view3d_btn.clicked.connect(self._on_view_3d)
+
         upper.addWidget(self.results_group, 0, 2, 2, 1)  # rowspan=2
+        upper.addWidget(self.view3d_btn, 2, 2)  # 结果区下方
 
         # 分析按钮（跨左+中两栏）
         self.analyze_btn = QPushButton(tr("btn_analyze"))
@@ -222,6 +228,9 @@ class WingVLMPanel(QWidget):
         # 7. 触发一次迎角选定 → 更新右图 + 标量
         self._on_alpha_selected()
 
+        # 8. 启用 3D 查看按钮
+        self.view3d_btn.setEnabled(True)
+
     def _on_alpha_selected(self):
         """选定 α 变化：从扫掠结果切片 → 画右图 + 更新标量。不重新 solve。"""
         if self._sweep_result is None or self._wing_geom is None:
@@ -266,6 +275,35 @@ class WingVLMPanel(QWidget):
         self.e_label.setText(f"{e:.3f}")
 
     # ============================================================
+    # 3D 查看
+    # ============================================================
+
+    def _on_view_3d(self):
+        if self._sweep_result is None or self._wing_geom is None:
+            return
+
+        from visualization.plot_wing_3d import plot_wing_3d
+
+        sweep = self._sweep_result
+        alpha_sel = self.asel_sb.value()
+        i = int(np.argmin(np.abs(sweep["alpha"] - alpha_sel)))
+
+        single = {
+            "y_positions": sweep["y_positions"],
+            "Cl_local":    sweep["Cl_local"][i],
+            "Gamma":       sweep["Gamma"][i],
+            "CL":          float(sweep["CL"][i]),
+            "alpha":       float(sweep["alpha"][i]),
+        }
+
+        try:
+            plot_wing_3d(self._wing_geom, single, interactive=True, solid=False)
+        except Exception as ex:
+            from PySide6.QtWidgets import QMessageBox
+            QMessageBox.warning(self, tr("3d_error_title"),
+                                f"{tr('3d_error_msg')}\n{ex}")
+
+    # ============================================================
     # 语言切换
     # ============================================================
 
@@ -275,6 +313,7 @@ class WingVLMPanel(QWidget):
         self.analysis_group.setTitle(tr("group_analysis"))
         self.results_group.setTitle(tr("group_results"))
         self.analyze_btn.setText(tr("btn_analyze"))
+        self.view3d_btn.setText(tr("btn_view_3d"))
         # SpinBox form labels 由 QFormLayout 管理，重建 form 或遍历修改
         self._relabel_form(self.geom_group, [
             (tr("wing_span"),    self.span_sb),

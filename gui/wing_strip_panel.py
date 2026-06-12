@@ -116,12 +116,20 @@ class WingStripPanel(QWidget):
         content_layout.addLayout(params_row)
 
         # ============================================================
-        # 2. 分析按钮
+        # 2. 分析按钮 + 3D 查看
         # ============================================================
+        btn_row_strip = QHBoxLayout()
         self.analyze_btn = QPushButton(tr("btn_analyze"))
         self.analyze_btn.setMinimumHeight(36)
         self.analyze_btn.clicked.connect(self._on_analyze)
-        content_layout.addWidget(self.analyze_btn)
+        btn_row_strip.addWidget(self.analyze_btn, stretch=1)
+
+        self.view3d_btn = QPushButton(tr("btn_view_3d"))
+        self.view3d_btn.setEnabled(False)
+        self.view3d_btn.setMinimumHeight(36)
+        self.view3d_btn.clicked.connect(self._on_view_3d)
+        btn_row_strip.addWidget(self.view3d_btn, stretch=0)
+        content_layout.addLayout(btn_row_strip)
 
         # ============================================================
         # 3. 标量结果行（水平一行卡片）
@@ -322,6 +330,27 @@ class WingStripPanel(QWidget):
 
         self._on_alpha_selected()
 
+        # 启用 3D 查看按钮
+        self.view3d_btn.setEnabled(True)
+
+    def _on_view_3d(self):
+        if self._sweep_results is None or self._wing_geom is None:
+            return
+
+        from visualization.plot_wing_3d import plot_wing_3d
+
+        alpha_sel = self.asel_sb.value()
+        alphas = self._alphas
+        i = int(np.argmin(np.abs(alphas - alpha_sel)))
+        result = self._sweep_results[i]
+
+        try:
+            plot_wing_3d(self._wing_geom, result, interactive=True, solid=True)
+        except Exception as ex:
+            from PySide6.QtWidgets import QMessageBox
+            QMessageBox.warning(self, tr("3d_error_title"),
+                                f"{tr('3d_error_msg')}\n{ex}")
+
     def _on_alpha_selected(self):
         if self._sweep_results is None or self._wing_geom is None or self._alphas is None:
             return
@@ -367,6 +396,7 @@ class WingStripPanel(QWidget):
         self.phys_group.setTitle(tr("group_airfoil_physics"))
         self.analysis_group.setTitle(tr("group_analysis"))
         self.analyze_btn.setText(tr("btn_analyze"))
+        self.view3d_btn.setText(tr("btn_view_3d"))
 
         # Form labels（QFormLayout 内的 label）
         self._relabel_form(self.geom_group, [

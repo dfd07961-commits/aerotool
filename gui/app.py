@@ -32,6 +32,10 @@ from gui.lang import tr, load_lang, save_lang
 from gui.batch_panel import BatchScreeningPanel
 from gui.wing_vlm_panel import WingVLMPanel
 from gui.wing_strip_panel import WingStripPanel
+from gui.wing_sizing_panel import WingSizingPanel
+from gui.prop_bemt_panel import PropBEMTPanel
+from gui.prop_screen_panel import PropScreenPanel
+from gui.prop_design_panel import PropDesignPanel
 
 
 # ============================================================
@@ -670,6 +674,10 @@ class MainWindow(QMainWindow):
             "batch_screening": BatchScreeningPanel(),
             "wing_vlm": WingVLMPanel(),
             "wing_strip": WingStripPanel(),
+            "wing_sizing": WingSizingPanel(),
+            "prop_bemt": PropBEMTPanel(),
+            "prop_screen": PropScreenPanel(),
+            "prop_design": PropDesignPanel(),
         }
         self._show_panel("airfoil_analysis")
 
@@ -797,12 +805,22 @@ class MainWindow(QMainWindow):
         wing.addChild(vlm)
         strip = QTreeWidgetItem([tr("nav_strip")]); strip.setData(0, Qt.UserRole, "wing_strip")
         wing.addChild(strip)
-        for k in ["nav_3d", "nav_wing_sizing"]:
-            it = QTreeWidgetItem([tr(k)]); it.setDisabled(True); wing.addChild(it)
+        sizing = QTreeWidgetItem([tr("nav_wing_sizing")])
+        sizing.setData(0, Qt.UserRole, "wing_sizing")
+        wing.addChild(sizing)
         wing.setExpanded(True); self.nav.addTopLevelItem(wing)
 
         prop = QTreeWidgetItem([tr("nav_prop")])
-        for k in ["nav_bemt", "nav_prop_screen", "nav_prop_design", "nav_stl"]:
+        bemt = QTreeWidgetItem([tr("nav_bemt")])
+        bemt.setData(0, Qt.UserRole, "prop_bemt")
+        prop.addChild(bemt)
+        screen = QTreeWidgetItem([tr("nav_prop_screen")])
+        screen.setData(0, Qt.UserRole, "prop_screen")
+        prop.addChild(screen)
+        design = QTreeWidgetItem([tr("nav_prop_design")])
+        design.setData(0, Qt.UserRole, "prop_design")
+        prop.addChild(design)
+        for k in ["nav_stl"]:
             it = QTreeWidgetItem([tr(k)]); it.setDisabled(True); prop.addChild(it)
         prop.setExpanded(True); self.nav.addTopLevelItem(prop)
 

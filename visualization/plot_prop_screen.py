@@ -18,18 +18,39 @@ def plot_screening_heatmap(
     results: list,            # list[PropScreeningResult]
     save_path: str = "prop_screen.png",
     dpi: int = 150,
+    fig = None,               # 可选：传入已有 Figure（GUI 嵌入用）
+    base_fontsize: int | None = None,
 ):
     """
     效率 vs (直径, 桨叶数) 热力图。
     不可行方案用 × 标记。
+
+    参数
+    ----
+    results : list[PropScreeningResult]
+    save_path : str — 保存路径，None 时跳过保存
+    fig : matplotlib.figure.Figure or None
+    base_fontsize : int or None
     """
+    _font_kw = {}
+    if base_fontsize is not None:
+        _font_kw = {"fontsize": base_fontsize}
+
     # 按 B 分组
     blades_vals = sorted(set(r.n_blades for r in results if r.compute_ok))
     diameters = sorted(set(r.diameter for r in results if r.compute_ok))
 
-    fig, axes = plt.subplots(1, len(blades_vals), figsize=(5*len(blades_vals), 4.5),
-                             squeeze=False)
-    fig.suptitle("Propeller Screening: Efficiency vs Diameter", fontsize=13, fontweight='bold')
+    n_b = len(blades_vals)
+    st = (base_fontsize or 13)
+    ls = (base_fontsize or 9)
+
+    if fig is not None:
+        fig.clear()
+        axes = fig.subplots(1, n_b, squeeze=False)
+    else:
+        fig, axes = plt.subplots(1, n_b, figsize=(5 * n_b, 4.5), squeeze=False)
+
+    fig.suptitle("Propeller Screening: Efficiency vs Diameter", fontsize=st, fontweight='bold')
 
     for bi, B in enumerate(blades_vals):
         ax = axes[0, bi]
@@ -41,21 +62,22 @@ def plot_screening_heatmap(
 
         colors = ['green' if f else 'red' for f in feasible]
         markers = ['o' if f else 'x' for f in feasible]
-        sizes = [max(30, t*2) for t in thrust]  # 大小正比于推力
+        sizes = [max(30, t * 2) for t in thrust]
 
         for d, e, c, m, s in zip(D_vals, eta_vals, colors, markers, sizes):
             ax.scatter(d, e, c=c, marker=m, s=s, edgecolors='black', linewidths=0.5,
                        alpha=0.8)
 
-        ax.set_xlabel('Diameter (m)')
-        ax.set_ylabel('Efficiency eta')
-        ax.set_title(f'B={B} blades')
+        ax.set_xlabel('Diameter (m)', **_font_kw)
+        ax.set_ylabel('Efficiency eta', **_font_kw)
+        ax.set_title(f'B={B} blades', **_font_kw)
         ax.grid(True, alpha=0.3)
         ax.set_ylim(0, 1.05)
 
-    plt.tight_layout()
-    fig.savefig(save_path, dpi=dpi, bbox_inches='tight')
-    print(f"[OK] Screening heatmap: {save_path}")
+    fig.tight_layout()
+    if save_path is not None:
+        fig.savefig(save_path, dpi=dpi, bbox_inches='tight')
+        print(f"[OK] Screening heatmap: {save_path}")
     return fig
 
 
